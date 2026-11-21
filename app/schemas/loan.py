@@ -1,5 +1,12 @@
 from pydantic import BaseModel, Field, ConfigDict
+from enum import Enum
 
+
+# Allowed loan statuses
+class LoanStatus(str, Enum):
+    PENDING = "Pending"
+    APPROVED = "Approved"
+    REJECTED = "Rejected"
 
 # Loan creation schema
 class LoanCreate(BaseModel):
@@ -37,3 +44,7 @@ class LoanUpdate(BaseModel):
     loan_amount: float = Field(..., gt=0)
     interest_rate: float = Field(..., ge=0, le=100)
     loan_duration: int = Field(..., gt=0, le=360)
+
+# Loan status update schema
+class LoanStatusUpdate(BaseModel):
+    loan_status: LoanStatus

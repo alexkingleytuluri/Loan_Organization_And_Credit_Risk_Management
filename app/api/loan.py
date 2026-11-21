@@ -9,7 +9,8 @@ from app.schemas.loan import (
     LoanUpdate,
     LoanResponse,
     LoanListResponse,
-    LoanRegistrationResponse
+    LoanRegistrationResponse,
+    LoanStatusUpdate
 )
 
 router = APIRouter(
@@ -132,4 +133,40 @@ def delete_loan(loan_id: int, db: Session = Depends(get_db)):
 
     return {
         "message": "Loan application deleted successfully"
+    }
+
+# Update loan status
+@router.patch("/{loan_id}/status")
+def update_loan_status(
+    loan_id: int,
+    status_data: LoanStatusUpdate,
+    db: Session = Depends(get_db)
+):
+    # Find the loan
+    loan = db.query(Loan).filter(
+        Loan.id == loan_id
+    ).first()
+
+    if loan is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Loan not found"
+        )
+
+    # Allow status changes only for pending loans
+    if loan.loan_status != "Pending":
+        raise HTTPException(
+            status_code=400,
+            detail="Only pending loans can be approved or rejected"
+        )
+
+    # Update loan status
+    loan.loan_status = status_data.loan_status.value
+
+    db.commit()
+    db.refresh(loan)
+
+    return {
+        "message": "Loan status updated successfully",
+        "loan": loan
     }
