@@ -48,3 +48,17 @@ class LoanUpdate(BaseModel):
 # Loan status update schema
 class LoanStatusUpdate(BaseModel):
     loan_status: LoanStatus
+
+
+# Loan eligibility result schema
+class EligibilityResult(BaseModel):
+    eligible: bool
+    reasons: list[str]
+    maximum_loan_amount: float
+
+
+# Loan eligibility response schema
+class EligibilityResponse(BaseModel):
+    loan_id: int
+    customer_id: int
+    eligibility: EligibilityResult

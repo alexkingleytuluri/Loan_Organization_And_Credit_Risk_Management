@@ -4,3 +4,4 @@ pydantic
 python-dotenv
 sqlalchemy
 email-validator
+pytest

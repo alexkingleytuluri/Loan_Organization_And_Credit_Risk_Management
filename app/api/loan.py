@@ -1,6 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-
 from app.core.database import get_db
 from app.models.loan import Loan
 from app.models.customer import Customer
@@ -10,8 +9,10 @@ from app.schemas.loan import (
     LoanResponse,
     LoanListResponse,
     LoanRegistrationResponse,
-    LoanStatusUpdate
+    LoanStatusUpdate,
+    EligibilityResponse
 )
+from app.services.eligibility_service import check_loan_eligibility
 
 router = APIRouter(
     prefix="/loans",
@@ -169,4 +170,45 @@ def update_loan_status(
     return {
         "message": "Loan status updated successfully",
         "loan": loan
+    }
+
+# Check loan eligibility
+@router.post("/{loan_id}/eligibility",
+             response_model=EligibilityResponse)
+def assess_loan_eligibility(
+    loan_id: int,
+    db: Session = Depends(get_db)
+):
+    # Find the loan
+    loan = db.query(Loan).filter(
+        Loan.id == loan_id
+    ).first()
+
+    if loan is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Loan not found"
+        )
+
+    # Find the associated customer
+    customer = db.query(Customer).filter(
+        Customer.id == loan.customer_id
+    ).first()
+
+    if customer is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Customer not found"
+        )
+
+    # Perform eligibility assessment
+    result = check_loan_eligibility(
+        customer,
+        loan.loan_amount
+    )
+
+    return {
+        "loan_id": loan.id,
+        "customer_id": customer.id,
+        "eligibility": result
     }
