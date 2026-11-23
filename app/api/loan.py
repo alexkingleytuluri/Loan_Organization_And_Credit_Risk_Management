@@ -13,6 +13,7 @@ from app.schemas.loan import (
     EligibilityResponse
 )
 from app.services.eligibility_service import check_loan_eligibility
+from app.services.emi_service import calculate_emi
 
 router = APIRouter(
     prefix="/loans",
@@ -211,4 +212,43 @@ def assess_loan_eligibility(
         "loan_id": loan.id,
         "customer_id": customer.id,
         "eligibility": result
+    }
+
+# Calculate loan EMI
+@router.get("/{loan_id}/emi")
+def get_loan_emi(
+    loan_id: int,
+    db: Session = Depends(get_db)
+):
+    # Find the loan
+    loan = db.query(Loan).filter(
+        Loan.id == loan_id
+    ).first()
+
+    if loan is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Loan not found"
+        )
+
+    # Validate loan duration
+    if loan.loan_duration <= 0:
+        raise HTTPException(
+            status_code=400,
+            detail="Loan duration must be greater than zero"
+        )
+
+    # Calculate EMI
+    emi = calculate_emi(
+        loan.loan_amount,
+        loan.interest_rate,
+        loan.loan_duration
+    )
+
+    return {
+        "loan_id": loan.id,
+        "loan_amount": loan.loan_amount,
+        "annual_interest_rate": loan.interest_rate,
+        "loan_duration_months": loan.loan_duration,
+        "monthly_emi": emi
     }
