@@ -14,6 +14,7 @@ from app.schemas.loan import (
 )
 from app.services.eligibility_service import check_loan_eligibility
 from app.services.emi_service import calculate_emi
+from app.services.repayment_service import generate_repayment_schedule
 
 router = APIRouter(
     prefix="/loans",
@@ -251,4 +252,36 @@ def get_loan_emi(
         "annual_interest_rate": loan.interest_rate,
         "loan_duration_months": loan.loan_duration,
         "monthly_emi": emi
+    }
+
+# Get loan repayment schedule
+@router.get("/{loan_id}/repayment-schedule")
+def get_loan_repayment_schedule(
+    loan_id: int,
+    db: Session = Depends(get_db)
+):
+    # Find the loan
+    loan = db.query(Loan).filter(
+        Loan.id == loan_id
+    ).first()
+
+    if loan is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Loan not found"
+        )
+
+    # Generate the monthly repayment schedule
+    schedule = generate_repayment_schedule(
+        loan.loan_amount,
+        loan.interest_rate,
+        loan.loan_duration
+    )
+
+    return {
+        "loan_id": loan.id,
+        "loan_amount": loan.loan_amount,
+        "annual_interest_rate": loan.interest_rate,
+        "loan_duration_months": loan.loan_duration,
+        "repayment_schedule": schedule
     }
