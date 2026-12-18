@@ -32,3 +32,15 @@ class RepaymentListResponse(BaseModel):
 class RepaymentRegistrationResponse(BaseModel):
     message: str
     repayment: RepaymentResponse
+
+
+# Schema for overall loan account summary
+class LoanAccountSummaryResponse(BaseModel):
+    loan_id: int
+    total_scheduled_amount: float
+    total_amount_paid: float
+    remaining_amount: float
+    total_installments: int
+    paid_installments: int
+    partially_paid_installments: int
+    pending_installments: int

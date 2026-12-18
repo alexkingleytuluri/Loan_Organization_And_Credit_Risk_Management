@@ -75,3 +75,65 @@ def validate_payment_amount(
 
     if amount_paid > remaining_amount:
         raise ValueError("Payment exceeds the remaining installment amount")
+
+
+def calculate_loan_account_summary(
+    repayment_schedule: list,
+    repayments: list
+) -> dict:
+    """
+    Calculate the overall repayment summary for a loan.
+    """
+
+    total_scheduled_amount = round(
+        sum(installment["emi"] for installment in repayment_schedule),
+        2
+    )
+
+    total_amount_paid = round(
+        sum(repayment.amount_paid for repayment in repayments),
+        2
+    )
+
+    remaining_amount = round(
+        max(total_scheduled_amount - total_amount_paid, 0),
+        2
+    )
+
+    paid_installments = 0
+    partially_paid_installments = 0
+    pending_installments = 0
+
+    for installment in repayment_schedule:
+
+        installment_number = installment["month"]
+        scheduled_emi = installment["emi"]
+
+        total_paid = calculate_installment_paid_amount(
+            repayments,
+            installment_number
+        )
+
+        payment_status = get_installment_payment_status(
+            total_paid,
+            scheduled_emi
+        )
+
+        if payment_status == "Paid":
+            paid_installments += 1
+
+        elif payment_status == "Partially Paid":
+            partially_paid_installments += 1
+
+        else:
+            pending_installments += 1
+
+    return {
+        "total_scheduled_amount": total_scheduled_amount,
+        "total_amount_paid": total_amount_paid,
+        "remaining_amount": remaining_amount,
+        "total_installments": len(repayment_schedule),
+        "paid_installments": paid_installments,
+        "partially_paid_installments": partially_paid_installments,
+        "pending_installments": pending_installments
+    }

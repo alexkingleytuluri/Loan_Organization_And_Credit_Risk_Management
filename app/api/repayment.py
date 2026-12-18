@@ -9,14 +9,16 @@ from app.schemas.repayment import (
     RepaymentCreate,
     RepaymentResponse,
     RepaymentListResponse,
-    RepaymentRegistrationResponse
+    RepaymentRegistrationResponse,
+    LoanAccountSummaryResponse
 )
 from app.services.repayment_management_service import (
     validate_repayment,
     calculate_installment_paid_amount,
     calculate_remaining_amount,
     get_installment_payment_status,
-    validate_payment_amount
+    validate_payment_amount,
+    calculate_loan_account_summary
 )
 from app.services.repayment_service import generate_repayment_schedule
 router = APIRouter(
@@ -245,3 +247,47 @@ def get_loan_repayment_summary(
         "installments": installment_summary
     }
 
+
+# Get overall loan account summary
+@router.get(
+    "/loan/{loan_id}/account-summary",
+    response_model=LoanAccountSummaryResponse
+)
+def get_loan_account_summary(
+    loan_id: int,
+    db: Session = Depends(get_db)
+):
+    # Step 1: Find the loan
+    loan = db.query(Loan).filter(
+        Loan.id == loan_id
+    ).first()
+
+    if loan is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Loan not found"
+        )
+
+    # Step 2: Generate the repayment schedule
+    schedule = generate_repayment_schedule(
+        loan.loan_amount,
+        loan.interest_rate,
+        loan.loan_duration
+    )
+
+    # Step 3: Retrieve all recorded repayments for this loan
+    repayments = db.query(Repayment).filter(
+        Repayment.loan_id == loan_id
+    ).all()
+
+    # Step 4: Calculate the overall account summary
+    summary = calculate_loan_account_summary(
+        schedule,
+        repayments
+    )
+
+    # Step 5: Return the response
+    return {
+        "loan_id": loan.id,
+        **summary
+    }

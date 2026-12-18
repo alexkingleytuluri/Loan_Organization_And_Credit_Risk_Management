@@ -177,3 +177,56 @@ def test_reject_repayment_for_nonexistent_loan(client):
     )
 
     assert response.status_code == 404
+
+
+def test_account_summary_without_payments(client, approved_loan):
+    response = client.get(
+        f"/repayments/loan/{approved_loan.id}/account-summary"
+    )
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert data["total_amount_paid"] == 0
+    assert data["remaining_amount"] == data["total_scheduled_amount"]
+    assert data["paid_installments"] == 0
+    assert data["partially_paid_installments"] == 0
+    assert data["pending_installments"] == 60
+
+
+def test_account_summary_with_partial_payment(client, approved_loan):
+
+    # Record a partial payment of ₹5,000
+    client.post(
+        "/repayments/",
+        json={
+            "loan_id": approved_loan.id,
+            "installment_number": 1,
+            "amount_paid": 5000,
+            "payment_date": str(date.today())
+        }
+    )
+
+    # Retrieve the account summary
+    response = client.get(
+        f"/repayments/loan/{approved_loan.id}/account-summary"
+    )
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert data["total_amount_paid"] == 5000
+    assert data["paid_installments"] == 0
+    assert data["partially_paid_installments"] == 1
+    assert data["pending_installments"] == 59
+
+
+def test_account_summary_for_nonexistent_loan(client):
+
+    response = client.get(
+        "/repayments/loan/99999/account-summary"
+    )
+
+    assert response.status_code == 404
