@@ -6,6 +6,7 @@ from app.models import customer
 from app.models import loan
 from app.models.repayment import Repayment
 from app.api.loan import router as loan_router
+from app.api.analytics import router as analytics_router
 
 app = FastAPI(
     title="Loan Organization and Credit Risk Management",
@@ -20,6 +21,7 @@ Base.metadata.create_all(bind=engine)
 app.include_router(customer_router)
 app.include_router(loan_router)
 app.include_router(repayment_router)
+app.include_router(analytics_router)
 
 @app.get("/")
 def home():
