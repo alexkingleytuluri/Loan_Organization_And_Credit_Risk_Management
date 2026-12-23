@@ -1,5 +1,6 @@
 from pydantic import BaseModel, Field, ConfigDict
 from enum import Enum
+from datetime import date
 
 
 # Allowed loan statuses
@@ -24,6 +25,7 @@ class LoanResponse(BaseModel):
     interest_rate: float
     loan_duration: int
     loan_status: str
+    disbursement_date: date | None = None
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -62,3 +64,7 @@ class EligibilityResponse(BaseModel):
     loan_id: int
     customer_id: int
     eligibility: EligibilityResult
+
+# Loan disbursement request schema
+class LoanDisbursementRequest(BaseModel):
+    disbursement_date: date

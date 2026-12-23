@@ -44,3 +44,26 @@ class LoanAccountSummaryResponse(BaseModel):
     paid_installments: int
     partially_paid_installments: int
     pending_installments: int
+
+
+# Schema for an individual overdue installment
+class OverdueInstallmentResponse(BaseModel):
+    installment_number: int
+    due_date: date
+    scheduled_emi: float
+    total_paid: float
+    overdue_amount: float
+    days_past_due: int
+
+
+# Schema for overall loan delinquency information
+class LoanDelinquencyResponse(BaseModel):
+    loan_id: int
+    as_of_date: date
+    disbursement_date: date
+    total_overdue_amount: float
+    overdue_installment_count: int
+    oldest_overdue_due_date: date | None
+    days_past_due: int
+    delinquency_status: str
+    overdue_installments: list[OverdueInstallmentResponse]

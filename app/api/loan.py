@@ -10,7 +10,8 @@ from app.schemas.loan import (
     LoanListResponse,
     LoanRegistrationResponse,
     LoanStatusUpdate,
-    EligibilityResponse
+    EligibilityResponse,
+    LoanDisbursementRequest
 )
 from app.services.eligibility_service import check_loan_eligibility
 from app.services.emi_service import calculate_emi
@@ -284,4 +285,49 @@ def get_loan_repayment_schedule(
         "annual_interest_rate": loan.interest_rate,
         "loan_duration_months": loan.loan_duration,
         "repayment_schedule": schedule
+    }
+
+
+# Disburse an approved loan
+@router.patch("/{loan_id}/disbursement",
+              response_model=LoanRegistrationResponse)
+def disburse_loan(
+    loan_id: int,
+    disbursement_data: LoanDisbursementRequest,
+    db: Session = Depends(get_db)
+):
+    # Find the loan
+    loan = db.query(Loan).filter(
+        Loan.id == loan_id
+    ).first()
+
+    if loan is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Loan not found"
+        )
+
+    # Only approved loans can be disbursed
+    if loan.loan_status != "Approved":
+        raise HTTPException(
+            status_code=400,
+            detail="Only approved loans can be disbursed"
+        )
+
+    # Prevent duplicate disbursement
+    if loan.disbursement_date is not None:
+        raise HTTPException(
+            status_code=400,
+            detail="Loan has already been disbursed"
+        )
+
+    # Record the disbursement date
+    loan.disbursement_date = disbursement_data.disbursement_date
+
+    db.commit()
+    db.refresh(loan)
+
+    return {
+        "message": "Loan disbursed successfully",
+        "loan": loan
     }

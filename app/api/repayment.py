@@ -1,7 +1,7 @@
-
+from datetime import date
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-
+from app.services.delinquency_service import calculate_delinquency
 from app.core.database import get_db
 from app.models.loan import Loan
 from app.models.repayment import Repayment
@@ -10,7 +10,8 @@ from app.schemas.repayment import (
     RepaymentResponse,
     RepaymentListResponse,
     RepaymentRegistrationResponse,
-    LoanAccountSummaryResponse
+    LoanAccountSummaryResponse,
+    LoanDelinquencyResponse
 )
 from app.services.repayment_management_service import (
     validate_repayment,
@@ -290,4 +291,70 @@ def get_loan_account_summary(
     return {
         "loan_id": loan.id,
         **summary
+    }
+
+
+# Get delinquency information for a loan
+@router.get(
+    "/loan/{loan_id}/delinquency",
+    response_model=LoanDelinquencyResponse
+)
+def get_loan_delinquency(
+    loan_id: int,
+    as_of_date: date | None = None,
+    db: Session = Depends(get_db)
+):
+
+    # Step 1: Find the loan
+    loan = db.query(Loan).filter(
+        Loan.id == loan_id
+    ).first()
+
+    if loan is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Loan not found"
+        )
+
+    # Step 2: Check whether the loan has been disbursed
+    if loan.disbursement_date is None:
+        raise HTTPException(
+            status_code=400,
+            detail="Delinquency tracking is available only for disbursed loans"
+        )
+
+    # Step 3: Use today's date if no assessment date is provided
+    if as_of_date is None:
+        as_of_date = date.today()
+
+    # Step 4: Generate the repayment schedule
+    schedule = generate_repayment_schedule(
+        loan.loan_amount,
+        loan.interest_rate,
+        loan.loan_duration
+    )
+
+    # Step 5: Retrieve all repayments for this loan
+    repayments = db.query(Repayment).filter(
+        Repayment.loan_id == loan_id
+    ).all()
+
+    # Step 6: Calculate delinquency
+    try:
+        delinquency = calculate_delinquency(
+            disbursement_date=loan.disbursement_date,
+            repayment_schedule=schedule,
+            repayments=repayments,
+            as_of_date=as_of_date
+        )
+    except ValueError as error:
+        raise HTTPException(
+            status_code=400,
+            detail=str(error)
+        )
+
+    # Step 7: Return the response
+    return {
+        "loan_id": loan.id,
+        **delinquency
     }
